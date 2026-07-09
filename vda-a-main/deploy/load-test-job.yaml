@@ -1,0 +1,42 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: mongodb-load-test
+spec:
+  backoffLimit: 0
+  template:
+    metadata:
+      labels:
+        app: mongodb-load-test
+    spec:
+      serviceAccountName: mongodb-load-test
+      restartPolicy: Never
+      imagePullSecrets:
+        - name: gitlab-registry-secret
+      containers:
+        - name: load-test
+          image: git.mylab.th-luebeck.de:4181/zimmermann-projects/da_26/vda-a/mongo-consumer:latest
+          imagePullPolicy: Always
+          command: ["python", "load_test.py"]
+          env:
+            - name: MONGO_URI
+              value: "mongodb://mongodb-0.mongodb:27017,mongodb-1.mongodb:27017,mongodb-2.mongodb:27017/ecommerce?replicaSet=rs0&w=majority"
+            - name: CLIENTS
+              value: "200"
+            - name: RAMP_UP_SECONDS
+              value: "180"
+            - name: STEADY_SECONDS
+              value: "540"
+            - name: RAMP_DOWN_SECONDS
+              value: "180"
+            - name: METRIC_INTERVAL_SECONDS
+              value: "60"
+            - name: SEED_DOCUMENTS
+              value: "10000"
+          resources:
+            requests:
+              cpu: "500m"
+              memory: "1Gi"
+            limits:
+              cpu: "2000m"
+              memory: "4Gi"

@@ -1,0 +1,69 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: demo-data-loader
+
+spec:
+  template:
+    spec:
+      restartPolicy: Never
+
+      imagePullSecrets:
+        - name: gitlab-registry-secret
+
+      containers:
+        - name: demo-data-loader
+
+          image: git.mylab.th-luebeck.de:4181/zimmermann-projects/da_26/vda-a/mongo-consumer:latest
+
+          command: ["python", "demo_data.py"]
+
+          env:
+            - name: CSV_DIR
+              value: "/data"
+
+            - name: MONGO_URI
+              value: "mongodb://mongodb-0.mongodb:27017,mongodb-1.mongodb:27017,mongodb-2.mongodb:27017/ecommerce?replicaSet=rs0&w=majority"
+
+            - name: KAFKA_BOOTSTRAP
+              value: "kafka:9092"
+
+            - name: TOPIC
+              value: "stationaere-kaeufe"
+
+            - name: ONLINE_BATCH_SIZE
+              value: "2500"
+
+            - name: PRODUCER_FLUSH_INTERVAL
+              value: "5000"
+
+            - name: RESET_DB
+              value: "true"
+
+            - name: FAST_IMPORT
+              value: "true"
+
+            - name: METRIC_INTERVAL_SECONDS
+              value: "60"
+
+            - name: WRITE_MODE
+              value: "bulk"
+
+          resources:
+            requests:
+              cpu: "1000m"
+              memory: "2Gi"
+
+            limits:
+              cpu: "2000m"
+              memory: "4Gi"
+
+          volumeMounts:
+            - name: import-data
+              mountPath: /data
+              readOnly: true
+
+      volumes:
+        - name: import-data
+          persistentVolumeClaim:
+            claimName: import-data-pvc

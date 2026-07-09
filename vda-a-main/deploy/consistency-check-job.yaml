@@ -1,0 +1,31 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: mongodb-consistency-check
+spec:
+  backoffLimit: 0
+  template:
+    metadata:
+      labels:
+        app: mongodb-consistency-check
+    spec:
+      restartPolicy: Never
+      imagePullSecrets:
+        - name: gitlab-registry-secret
+      containers:
+        - name: consistency-check
+          image: git.mylab.th-luebeck.de:4181/zimmermann-projects/da_26/vda-a/mongo-consumer:latest
+          imagePullPolicy: Always
+          command: ["python", "consistency_check.py"]
+          env:
+            - name: MONGO_URI
+              value: "mongodb://mongodb-0.mongodb:27017,mongodb-1.mongodb:27017,mongodb-2.mongodb:27017/ecommerce?replicaSet=rs0&w=majority"
+            - name: WAIT_SECONDS
+              value: "120"
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"

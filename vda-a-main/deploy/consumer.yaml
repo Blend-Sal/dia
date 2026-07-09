@@ -1,0 +1,60 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mongo-consumer
+
+spec:
+  replicas: 3
+
+  selector:
+    matchLabels:
+      app: mongo-consumer
+
+  template:
+    metadata:
+      labels:
+        app: mongo-consumer
+
+    spec:
+      imagePullSecrets:
+        - name: gitlab-registry-secret
+
+      containers:
+        - name: mongo-consumer
+          image: IMAGE_PLACEHOLDER
+          imagePullPolicy: Always
+
+          command:
+            - python
+            - consumer.py
+
+          env:
+            - name: KAFKA_BOOTSTRAP
+              value: "kafka:9092"
+
+            - name: MONGO_URI
+              value: "mongodb://mongodb-0.mongodb:27017,mongodb-1.mongodb:27017,mongodb-2.mongodb:27017/ecommerce?replicaSet=rs0&w=majority"
+
+            - name: TOPIC
+              value: "stationaere-kaeufe"
+
+            - name: BATCH_SIZE
+              value: "2500"
+
+            - name: FAST_IMPORT
+              value: "true"
+
+            - name: METRIC_INTERVAL_SECONDS
+              value: "60"
+
+            - name: WRITE_MODE
+              value: "bulk"
+
+          resources:
+            requests:
+              cpu: "300m"
+              memory: "512Mi"
+
+            limits:
+              cpu: "700m"
+              memory: "1Gi"
